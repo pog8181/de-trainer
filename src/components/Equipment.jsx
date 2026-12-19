@@ -77,6 +77,23 @@ export default function Equipment({ state, patch, save }) {
     items = state.answers[eq] || {},
     c = v.id + "calc",
     answers = state.answers[c] || {};
+  const equipmentRows = state.inputs?.[v.id]?.equipmentRows ?? v.requiredEquipment;
+  const types = [...new Set(v.requiredEquipment.map(id => id.replace(/\d+$/, "")))];
+  const [addType, setAddType] = useState("QF");
+  function setRows(rows) {
+    patch({ inputs: { ...state.inputs, [v.id]: { ...state.inputs?.[v.id], equipmentRows: rows } } });
+    grade(false);
+  }
+  function addRow() {
+    const nums = equipmentRows.map(id => id.replace(/\d+$/, "") === addType ? Number(id.match(/\d+$/)?.[0] || 0) : 0);
+    const id = addType === "Проводники и кабели" ? addType : addType + (Math.max(0, ...nums) + 1);
+    if (!equipmentRows.includes(id)) setRows([...equipmentRows, id]);
+  }
+  function removeRow(id) {
+    const cleaned = Object.fromEntries(Object.entries(items).filter(([k]) => !k.startsWith(id + "-")));
+    patch({ inputs: { ...state.inputs, [v.id]: { ...state.inputs?.[v.id], equipmentRows: equipmentRows.filter(x => x !== id) } }, answers: { ...state.answers, [eq]: cleaned } });
+    grade(false);
+  }
   const item = fieldFactory(items, (d) => {
     save(eq, d);
     grade(false);
@@ -229,8 +246,14 @@ export default function Equipment({ state, patch, save }) {
             </a>
           </p>
         ))}
-        <Grid heads={[...columns, "Проверка"]}>
-          {v.requiredEquipment.map((id) => {
+        <div className="actions" style={{marginTop: 16}}>
+          <select aria-label="Тип оборудования" value={addType} onChange={e => setAddType(e.target.value)}>
+            {types.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+          <button onClick={addRow}>+ Добавить позицию</button>
+        </div>
+        <Grid heads={[...columns, "Проверка", "Удалить"]}>
+          {equipmentRows.map((id) => {
             const key = v.answerKey[id],
               ok =
                 key &&
@@ -257,6 +280,7 @@ export default function Equipment({ state, patch, save }) {
                         ? "Верно"
                         : "Проверьте выбор"}
                 </td>
+                <td><button title={"Удалить " + id} aria-label={"Удалить " + id} onClick={() => removeRow(id)}>×</button></td>
               </tr>
             );
           })}
