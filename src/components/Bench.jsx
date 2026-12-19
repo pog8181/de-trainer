@@ -91,7 +91,7 @@ export default function Bench({ state, patch }) {
             onClick={locate}
           >
             <img
-              src="/stand.png"
+              src={`${import.meta.env.BASE_URL}stand.png`}
               alt="Электромонтажный стенд с двигателем"
               draggable="false"
             />
