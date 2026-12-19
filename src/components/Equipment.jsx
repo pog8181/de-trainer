@@ -219,6 +219,14 @@ export default function Equipment({ state, patch, save }) {
           <BookOpen />
           Модуль 3 · Ведомость оборудования
         </h2>
+        <p>
+          <a style={{ color: "var(--blue)", fontWeight: 600 }} href="https://www.iek.ru/products/catalog" target="_blank" rel="noopener noreferrer">Каталог IEK ↗</a>
+          {" · "}
+          <a style={{ color: "var(--blue)" }} href="https://www.iek.ru/upload/pictures/katalogi/ru_ru/7_catalog_commutation_sm.pdf" target="_blank" rel="noopener noreferrer">Контакторы, тепловые реле, кнопки, лампы, концевики (PDF)</a>
+          {" · "}
+          <a style={{ color: "var(--blue)" }} href="https://www.iek.ru/products/catalog/avtomatizatsiya_zdaniy_i_protsessov/avtomatika_releynaya" target="_blank" rel="noopener noreferrer">Промежуточные реле и реле времени</a>
+        </p>
+        <small>Автоматы QF и SF — раздел 01 «Модульное оборудование» общего каталога.</small>
         {Object.entries(catalogs).map(([name, url]) => (
           <p key={name}>
             <a href={url} target="_blank" rel="noreferrer">
