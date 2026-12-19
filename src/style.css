@@ -666,3 +666,23 @@ dialog.wide {
 .motorData table {table-layout:fixed;text-align:center;font-size:15px}
 .motorData :is(th,td){min-width:0;padding:12px 2px;color:inherit}
 .motorData th:first-child{width:30%}
+
+/* Theme switch */
+:root[data-theme="dark"] { color-scheme: dark; color:#e2e8f0; background:#0e1420; --blue:#78aaff; --border:#303e52; --muted:#a9b8cb; }
+[data-theme="dark"] :is(header,section,dialog) { background:#172131; }
+[data-theme="dark"] :is(button:not(.point),input,select) { background:#202c3e; border-color:#39495e; color:#e2e8f0; }
+[data-theme="dark"] button:not(.point):hover { background:#283d59; color:#a9cbff; }
+[data-theme="dark"] :is(button.primary,.brand span) { background:#2463cf; color:white; }
+[data-theme="dark"] :is(nav,.tabs) button { background:transparent; color:var(--muted); border:0; border-bottom:3px solid transparent; }
+[data-theme="dark"] :is(nav,.tabs) button[aria-pressed="true"] { color:var(--blue); border-bottom-color:var(--blue); }
+[data-theme="dark"] .photoScroll { background:#202c3e; }
+[data-theme="dark"] th { background:#202c3e; color:#c1cfe0; }
+[data-theme="dark"] :is(option,optgroup) { background:#202c3e; color:#e2e8f0; }
+[data-theme="dark"] :is(.good,.good td) { background:#15382e; color:#8ce2b6; }
+[data-theme="dark"] :is(.bad,.bad td) { background:#40232d; color:#ffabb5; }
+[data-theme="dark"] .warn { background:#40321e; color:#f5ce85; }
+[data-theme="dark"] .meter { background:linear-gradient(135deg,#203450,#101d32); }
+[data-theme="dark"] .meter button[aria-pressed="true"] { background:#246bef; color:white; }
+[data-theme="dark"] .meter .probe button { background:transparent; }
+[data-theme="dark"] input::placeholder { color:#94a3b8; }
+.headerTools { display:flex; gap:8px; margin-left:auto; }
