@@ -7,6 +7,8 @@ import {
   Info,
   SlidersHorizontal,
   Boxes,
+  Moon,
+  Sun,
 } from "lucide-react";
 import Bench from "./components/Bench";
 import Protocols from "./components/Protocols";
@@ -58,6 +60,11 @@ function App() {
     [about, open] = useState(false),
     [error, fail] = useState(false),
     [reset, bump] = useState(0);
+  const [dark, setDark] = useState(() => { try { return localStorage.getItem("de-theme") === "dark"; } catch { return false; } });
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    try { localStorage.setItem("de-theme", dark ? "dark" : "light"); } catch {}
+  }, [dark]);
   const patch = (obj) => set((old) => ({ ...old, ...obj }));
   const save = (key, value) =>
     patch({ answers: { ...state.answers, [key]: value } });
@@ -104,6 +111,10 @@ function App() {
               </button>
             ))}
           </nav>
+          <div className="headerTools">
+          <button aria-label={dark ? "Светлая тема" : "Тёмная тема"} title={dark ? "Светлая тема" : "Тёмная тема"} onClick={() => setDark(v => !v)}>
+            {dark ? <Sun /> : <Moon />}
+          </button>
           <button
             aria-label="О программе"
             title="О программе"
@@ -111,6 +122,7 @@ function App() {
           >
             <Info />
           </button>
+          </div>
         </div>
       </header>
       <main className="wrap">
