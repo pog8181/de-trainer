@@ -220,7 +220,7 @@ export default function Equipment({ state, patch, save }) {
           Модуль 3 · Ведомость оборудования
         </h2>
         <p>
-          <a style={{ color: "var(--blue)", fontWeight: 600 }} href="https://www.iek.ru/upload/iblock/df3/fx5n8uxgi6d0u5znqn0rz2dav61axvfh/master_katalog_iek_2022.pdf" target="_blank" rel="noopener noreferrer">Каталог IEK (PDF) ↗</a>
+          <a style={{ color: "var(--blue)", fontWeight: 600 }} href="https://ep.ru/product/katalogs/IEK/IEK_cat_master_2022.pdf" target="_blank" rel="noopener noreferrer">Каталог IEK (PDF) ↗</a>
         </p>
         {Object.entries(catalogs).map(([name, url]) => (
           <p key={name}>
