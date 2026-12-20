@@ -1,7 +1,17 @@
-const requiredEquipment =
-  "QF1 SF1 K1 KM1 KM2 KM3 KK1 KK2 KK3 KT1 HLG1 HLR1 HLY1 HA1 YA1 SB1 SB2 SB3 SQ1 SQ2 SQ3"
-    .split(" ")
-    .concat("Проводники и кабели");
+import { examMethod } from "./examMethod.js";
+const cableRequirements = ["Ввод", "Кабель М1", "Кабель М2", "Кабель М3"].map(
+  (id, i) => ({
+    id,
+    purpose: i ? "motor" : "input",
+    currentSource: i ? "M" + i : "totalWorkingCurrent",
+    phases: 3,
+    neutral: null,
+    pe: null,
+  }),
+);
+const requiredEquipment = "QF1 SF1 HLG1 HLR1 HLY1 KM1 KM2 KK1 KK2 KK3 KT1 K1 ЩУ"
+  .split(" ")
+  .concat(cableRequirements.map((c) => c.id));
 export const tolerance = 0.05;
 // [кВт, cos φ] для расчёта или [кВт, Iраб, Iпуск] для готовых токов.
 const sets = [
@@ -70,8 +80,8 @@ export const variants = sets.map((rows, i) => {
       : "Оригинал · Фото преподавателя",
     given,
     image: i ? null : "/variants/original.png",
-    voltageLine: 380,
-    controlVoltage: 230,
+    voltageLine: examMethod.lineVoltage,
+    controlVoltage: examMethod.controlVoltage,
     calculationMode: "sum",
     motors: rows.map(([powerKw, a, b], j) => ({
       id: "M" + (j + 1),
@@ -80,7 +90,9 @@ export const variants = sets.map((rows, i) => {
       ...(given ? { work: a, start: b } : { cosPhi: a }),
     })),
     requiredEquipment,
-    answerKey: Object.fromEntries(requiredEquipment.map((id) => [id, null])),
+    requiredPositions: requiredEquipment,
+    cableRequirements,
+    equipmentMapping: { KM1: "M1", KM2: "M2", KK1: "M1", KK2: "M2", KK3: "M3" },
   };
 });
 export const columns = [
@@ -90,4 +102,3 @@ export const columns = [
   "Технические характеристики",
   "Примечание",
 ];
-

@@ -1,0 +1,25 @@
+export const examMethod = {
+  lineVoltage: 380,
+  controlVoltage: 230,
+  workingCurrentReserve: 1.15,
+  breakerCurveRanges: [
+    { min: 3, max: 5, curve: "B" },
+    { min: 5, max: 10, curve: "C" },
+    { min: 10, max: 20, curve: "D" },
+  ],
+  promoteBreakerCurve: true,
+  mainPoles: 3,
+  controlBreaker: { poles: 1, curve: "C", ratedCurrent: 16, voltage: 230 },
+  contactor: { utilizationCategory: "AC-3", poles: 3 },
+  colors: { HLG1: "зелёная", HLR1: "красная", HLY1: "жёлтая" },
+  enclosure: {
+    type: "ЩМП",
+    material: "металл",
+    mounting: "навесное",
+    hasMountingPlate: true,
+    climate: "УХЛ1",
+    ip: 66,
+    dimensions: [600, 500, 200],
+  },
+  validateAuxiliaryContacts: false,
+};

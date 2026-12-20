@@ -86,6 +86,21 @@ try {
     "equipment width",
     await page.evaluate(() => document.body.scrollWidth),
   );
+  await variant.selectOption("photo");
+  const model = page.getByLabel("QF1 Тип, марка", { exact: true });
+  await click("Рассчитать требования");
+  await click("Подобрать автоматически");
+  assert.equal(await model.inputValue(), "");
+  await click("Заполнить рекомендуемыми");
+  assert.match(await model.inputValue(), /D32/);
+  await model.fill("MVA20-3-040-D");
+  await click("Проверить");
+  assert.ok(await page.getByText(/Подходит с запасом/).count());
+  await click("Модели KM1");
+  await page.getByLabel("Поиск по каталогу").fill("КМИ11210");
+  await click("Выбрать");
+  await page.reload();
+  assert.equal(await model.inputValue(), "MVA20-3-040-D");
 } finally {
   await browser.close();
 }
