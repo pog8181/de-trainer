@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import { ClipboardList } from "lucide-react";
 import { details, windings, groups } from "../data/protocolDefinitions";
-import { settings } from "../data/measurementProfiles";
+import { contacts, nodeOf } from "../data/benchConfig";
+import { parseRussianNumber } from "../lib/math";
+import { settings, pePaths } from "../data/measurementProfiles";
 import { makePairKey } from "../lib/meter";
 import { normalizeInfinity, compareWithTolerance, same } from "../lib/math";
 import { Grid, Actions, fieldFactory } from "./ui";
-export default function Protocols({ state, save }) {
+export default function Protocols({ state, save, patch }) {
   const [tab, select] = useState(0),
     [check, set] = useState(false);
   const key = "protocol" + tab,
@@ -17,28 +19,78 @@ export default function Protocols({ state, save }) {
   };
   const field = fieldFactory(values, update);
   const p = state.scenario.motorNameplate;
-  function result(id, a, b, row = {}) {
+  const isolated = group.isolated;
+  const options = contacts
+    .filter((c) =>
+      tab === 3
+        ? c.group === "QF1"
+        : isolated
+          ? /^[UVW][12]$/.test(c.id)
+          : nodeOf(c.id) in pePaths,
+    )
+    .map((c) => c.id);
+  const indices = values.indices ?? group.rows.map((_, i) => i);
+  const records = indices.map((i) => {
+    const id = "r" + i,
+      row = group.rows[i] || {};
+    const legacy = (k) => (tab === 3 ? values[k + i] : undefined);
+    return {
+      id,
+      i,
+      a: values[id + "a"] ?? legacy("Откуда") ?? row.a ?? "",
+      b: values[id + "b"] ?? legacy("Куда") ?? row.b ?? "",
+      actual: values[id] ?? legacy("Показание") ?? "",
+      conclusion: values[id + "conclusion"] ?? legacy("Вывод") ?? "",
+      limit: values[id + "norm"] ?? row.norm ?? "",
+    };
+  });
+  function result(id, a, b, record) {
+    if (!check) return ["", "—"];
+    if (!a || !b) return ["", "Выберите адреса"];
+    if (nodeOf(a) === nodeOf(b)) return ["bad", "Один и тот же узел"];
     const r = state.scenario.measurementPairs[makePairKey(a, b)];
-    if (r == null) return ["", "Эталон пока не задан"];
+    if (r == null || (record && !!isolated !== (r === "OL")))
+      return ["", "Пара вне модели"];
+    const answer = record?.actual ?? values[id];
+    if (!answer?.trim()) return ["", "Нет показания"];
     const correct =
       r === "OL"
-        ? normalizeInfinity(values[id])
+        ? normalizeInfinity(answer)
         : compareWithTolerance(
-            values[id],
+            answer,
             r,
-            row.a ? settings.bondTolerance : settings.tolerance,
+            record ? settings.bondTolerance : settings.tolerance,
           );
-    const other = ["norm", "conclusion"].every(
-      (k) => row[k] == null || same(values[id + k], row[k]),
-    );
-    return !check
-      ? ["", "—"]
-      : correct && other
-        ? ["good", row.a && !row.norm ? "R верно" : "Верно"]
-        : ["bad", correct ? "Проверьте вывод и норму" : "Проверьте R"];
+    if (!correct)
+      return ["bad", r === "OL" ? "Проверьте соединение" : "Проверьте R и REL"];
+    if (!record) return ["good", "Верно"];
+    const { limit, conclusion } = record;
+    if (!isolated && !String(limit).trim()) return ["", "R верно · нет нормы"];
+    const n = parseRussianNumber(String(limit).replace(/^\s*(≤|<=)/, ""));
+    if (!isolated && (n == null || n < 0))
+      return ["bad", "Укажите предел в Ом"];
+    if (!conclusion) return ["", "R верно · нужен вывод"];
+    const expected = isolated
+      ? "Нет соединения"
+      : parseRussianNumber(answer) <= n
+        ? "Соответствует"
+        : "Не соответствует";
+    return same(conclusion, expected)
+      ? ["good", "Верно"]
+      : ["bad", "Проверьте вывод"];
+  }
+  function measure(a, b, range) {
+    patch({ probes: [a, b], active: 0, range, rel: true });
+    document.querySelector(".meter")?.scrollIntoView({ block: "center" });
+  }
+  function remove(i) {
+    const next = { ...values, indices: indices.filter((x) => x !== i) };
+    for (const k of ["", "a", "b", "norm", "conclusion"])
+      delete next["r" + i + k];
+    update(next);
   }
   return (
-    <section className="pad">
+    <section className="pad protocols">
       <div className="line">
         <h2>
           <ClipboardList />
@@ -91,8 +143,8 @@ export default function Protocols({ state, save }) {
           </div>
           <h3>Сопротивление обмоток</h3>
           <p>
-            Выберите учебный режим MAX Ω и включите REL.
-            Запишите сопротивление в омах.
+            Выберите учебный режим MAX Ω и включите REL. Запишите сопротивление
+            в омах.
           </p>
           <Grid
             heads={[
@@ -110,7 +162,9 @@ export default function Protocols({ state, save }) {
                     {a}–{b}
                   </td>
                   <td>
-                    {a} ─ (Ω) ─ {b}
+                    <button onClick={() => measure(a, b, "max")}>
+                      {a} ─ (Ω) ─ {b}
+                    </button>
                   </td>
                   <td>{field(a, a + "–" + b, true)}</td>
                   <td>{text}</td>
@@ -120,91 +174,153 @@ export default function Protocols({ state, save }) {
           </Grid>
         </>
       )}
-      {tab === 3 ? (
-        <>
-          <h3>Модуль 2 · Проверка отсутствия короткого замыкания · 200 Ω</h3>
-          <p>
-            Укажите пары по схеме вашего щита. Без приложения 4 адреса и выводы
-            остаются для самостоятельной проверки. OL может означать превышение
-            диапазона.
-          </p>
-          <Grid heads={["Адрес 1", "Адрес 2", "Показание", "Вывод"]}>
-            {groups[1].rows.map((_, i) => (
-              <tr key={i}>
-                {["Откуда", "Куда", "Показание", "Вывод"].map((k) => (
-                  <td key={k}>{field(k + i, k + " " + (i + 1))}</td>
-                ))}
-              </tr>
-            ))}
-          </Grid>
-          <label>
-            Вывод о работоспособности электроустановки по результатам проверки
-            металлосвязи и отсутствия КЗ
-            {field("summary", "Вывод о работоспособности электроустановки")}
-          </label>
-          <div className="actions">
-            <button onClick={() => update({})}>Очистить</button>
-          </div>
-        </>
-      ) : (
-        <>
-          <h3>{group.title} · 200 Ω</h3>
-          <p>
-            Запишите число в омах при измеренной связи. Для изолированной пары
-            укажите ∞ или OL. Прочерк — нет данных, вывод не делайте.
-          </p>
-          {tab === 0 && (
-            <p>
-              Модуль 3 · Задание 2. Проверьте цепь защитного проводника от
-              кросс-модуля до двигателя. В модели за исходную точку принята
-              PE-шина.
-            </p>
-          )}
-          {tab === 2 && (
-            <p>
-              Дополнительное упражнение. OL между обмотками не подтверждает
-              нормативное сопротивление изоляции.
-            </p>
-          )}
-          {group.rows.some((r) => !r.confirmed) && (
-            <p className="warn">
-              Учебные адреса. Проверяется только фактическое показание
-              {group.isolated
-                ? " (∞, OL, 1 или «бесконечность»)."
-                : " с REL на диапазоне 200 Ω. Нормативы пока не заданы."}
-            </p>
-          )}
-          <Grid
-            heads={[
-              "Адрес 1",
-              "Адрес 2",
-              "R нормативное, Ом",
-              "R фактическое, Ом",
-              "Вывод о соответствии",
-              "Проверка",
-            ]}
-          >
-            {group.rows.map((row, i) => {
-              const id = "r" + i,
-                a = values[id + "a"] ?? row.a,
-                b = values[id + "b"] ?? row.b;
-              const [cls, text] = result(id, a, b, row);
-              return (
-                <tr key={id} className={cls}>
-                  <td>{field(id + "a", "Адрес 1", false, row.a)}</td>
-                  <td>{field(id + "b", "Адрес 2", false, row.b)}</td>
-                  <td>{field(id + "norm", "Норма")}</td>
-                  <td>{field(id, "Фактическое R", !group.isolated)}</td>
-                  <td>{field(id + "conclusion", "Вывод")}</td>
-                  <td>{text}</td>
-                </tr>
-              );
-            })}
-          </Grid>
-          <Actions check={() => set(true)} clear={() => update({})} />
-        </>
+
+      <div className="line">
+        <h3>{group.title} · 200 Ω</h3>
+        <small>
+          Показаний {records.filter((x) => x.actual.trim()).length} из{" "}
+          {records.length}
+        </small>
+      </div>
+      <p>
+        «Измерить» ставит щупы и включает REL. Перенесите показание вручную.{" "}
+        {isolated
+          ? "Для отсутствия связи принимаются ∞, OL, 1. Прочерк означает, что пара не настроена."
+          : "Укажите верхний предел из задания. Проверка вывода опирается на введённый предел. Без него проверяется только R."}
+      </p>
+      {tab === 2 && (
+        <p>
+          Проверяется отсутствие соединения между обмотками. Это не испытание
+          сопротивления изоляции.
+        </p>
       )}
+      <div className="protocolRows">
+        <Grid
+          heads={[
+            "№",
+            "Адрес 1",
+            "Адрес 2",
+            ...(!isolated ? ["R нормы ≤, Ом"] : []),
+            isolated ? "Показание" : "R факт., Ом",
+            "Вывод",
+            "Проверка",
+            "Действия",
+          ]}
+        >
+          {records.map((record, j) => {
+            const { id, i, a, b, actual, limit, conclusion } = record;
+            const [cls, text] = result(id, a, b, record);
+            const choices = isolated
+              ? ["Нет соединения", "Есть соединение"]
+              : ["Соответствует", "Не соответствует"];
+            const label = (s) => s + " · " + (j + 1);
+            function put(k, v) {
+              update({ ...values, [id + k]: v });
+            }
+            return (
+              <tr key={id} className={cls}>
+                <td>{j + 1}</td>
+                {["a", "b"].map((k, l) => (
+                  <td key={k}>
+                    <select
+                      aria-label={label("Адрес " + (l + 1))}
+                      value={record[k]}
+                      onChange={(e) => put(k, e.target.value)}
+                    >
+                      <option value="">Выберите</option>
+                      {[...new Set([...options, record[k]])]
+                        .filter(Boolean)
+                        .map((x) => (
+                          <option key={x}>{x}</option>
+                        ))}
+                    </select>
+                  </td>
+                ))}
+                {!isolated && (
+                  <td>
+                    <input
+                      aria-label={label("Норма")}
+                      inputMode="decimal"
+                      placeholder="Из задания"
+                      value={limit}
+                      onChange={(e) => put("norm", e.target.value)}
+                    />
+                  </td>
+                )}
+                <td>
+                  <input
+                    aria-label={label("Показание")}
+                    inputMode={isolated ? "text" : "decimal"}
+                    placeholder={isolated ? "—" : "Ом"}
+                    value={actual}
+                    onChange={(e) => put("", e.target.value)}
+                  />
+                </td>
+                <td>
+                  <select
+                    aria-label={label("Вывод")}
+                    value={conclusion}
+                    onChange={(e) => put("conclusion", e.target.value)}
+                  >
+                    <option value="">Выберите</option>
+                    {[...new Set([...choices, conclusion])]
+                      .filter(Boolean)
+                      .map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                  </select>
+                </td>
+                <td>{text}</td>
+                <td>
+                  <div className="actions">
+                    <button
+                      disabled={!a || !b || nodeOf(a) === nodeOf(b)}
+                      onClick={() => measure(a, b, "200")}
+                    >
+                      Измерить
+                    </button>
+                    <button
+                      aria-label={label("Удалить строку")}
+                      onClick={() => remove(i)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </Grid>
+      </div>
+      <label>
+        {tab === 3
+          ? "Итоговый вывод о работоспособности электроустановки"
+          : "Заключение по результатам измерений"}
+        {field("summary", "Заключение")}
+      </label>
+      <Actions
+        check={() => set(true)}
+        clear={() => {
+          if (
+            confirm("Очистить текущий протокол и восстановить исходные строки?")
+          )
+            update({});
+        }}
+      >
+        <button
+          onClick={() =>
+            update({
+              ...values,
+              indices: [
+                ...indices,
+                Math.max(group.rows.length, ...indices) + 1,
+              ],
+            })
+          }
+        >
+          Добавить строку
+        </button>
+      </Actions>
     </section>
   );
 }
-

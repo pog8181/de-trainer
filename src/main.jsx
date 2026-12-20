@@ -148,7 +148,7 @@ function App() {
         </div>
         <div hidden={!!page}>
           <Bench {...{ state, patch }} />
-          <Protocols key={reset} {...{ state, save }} />
+          <Protocols key={reset} {...{ state, save, patch }} />
         </div>
         <div hidden={!page}>
           <Equipment key={reset} {...{ state, patch, save }} />
@@ -176,4 +176,5 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")).render(<App />);
+
 

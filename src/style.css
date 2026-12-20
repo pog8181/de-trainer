@@ -686,3 +686,29 @@ dialog.wide {
 [data-theme="dark"] .meter .probe button { background:transparent; }
 [data-theme="dark"] input::placeholder { color:#94a3b8; }
 .headerTools { display:flex; gap:8px; margin-left:auto; }
+
+.protocols> .actions{margin-top:16px}
+.protocolRows :is(th,td){min-width:0;padding:9px 6px}
+.protocolRows select,.protocolRows input{width:100%;margin:0;min-width:90px;padding:8px}
+.protocolRows .actions{flex-wrap:nowrap;gap:4px}
+.protocolRows button{padding:7px}
+.protocolRows td:first-child{padding-left:12px}
+.protocolRows td:last-child{width:145px}
+.protocolRows td:nth-last-child(2){min-width:100px}
+@media(max-width:1100px){
+.protocolRows :is(table,tbody){display:block}
+.protocolRows thead{display:none}
+.protocolRows tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px;border-bottom:2px solid var(--border)}
+.protocolRows td{border:0;display:block}
+.protocolRows td:first-child,.protocolRows td:last-child{grid-column:1/-1;width:100%}
+.protocolRows td:first-child:before{content:"Измерение № "}
+.protocolRows td:nth-child(2):before{content:"Адрес 1"}
+.protocolRows td:nth-child(3):before{content:"Адрес 2"}
+.protocolRows td:nth-child(4):nth-last-child(5):before{content:"R нормы ≤, Ом"}
+.protocolRows td:nth-last-child(4):before{content:"Показание"}
+.protocolRows td:nth-last-child(3):before{content:"Вывод"}
+.protocolRows td:nth-last-child(2){align-self:center}
+.protocolRows td select,.protocolRows td input{margin-top:4px}
+.protocolRows .actions button:first-child{flex:1}
+.protocolRows .actions button:last-child{width:44px}
+}

@@ -29,6 +29,9 @@ export const groups = [
       ["XP:PE", "PE-шина"],
       ["PE щита", "Корпус щита"],
       ["XP:PE", "Корпус щита"],
+      ["PE-шина", "PE щита"],
+      ["PE-шина", "SQ1:PE"],
+      ["PE-шина", "SQ2:PE"],
     ],
   },
   {
@@ -41,6 +44,16 @@ export const groups = [
       ["W1", "U1"],
     ],
   },
+  {
+    id: "short",
+    title: "Отсутствие КЗ между полюсами QF1",
+    isolated: true,
+    pairs: [
+      ["QF1:1", "QF1:3"],
+      ["QF1:3", "QF1:5"],
+      ["QF1:5", "QF1:1"],
+    ],
+  },
 ].map((g) => ({
   ...g,
   rows: g.pairs.map(([a, b]) => ({
@@ -51,4 +64,3 @@ export const groups = [
     conclusion: null,
   })),
 }));
-
