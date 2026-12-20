@@ -88,19 +88,25 @@ try {
   );
   await variant.selectOption("photo");
   const model = page.getByLabel("QF1 Тип, марка", { exact: true });
-  await click("Рассчитать требования");
-  await click("Подобрать автоматически");
-  assert.equal(await model.inputValue(), "");
-  await click("Заполнить рекомендуемыми");
-  assert.match(await model.inputValue(), /D32/);
+
+  assert.equal(await page.locator("datalist").count(), 0);
+  assert.equal(await page.getByText("Показать ответы").count(), 0);
   await model.fill("MVA20-3-040-D");
   await click("Проверить");
   assert.ok(await page.getByText(/Подходит с запасом/).count());
-  await click("Модели KM1");
-  await page.getByLabel("Поиск по каталогу").fill("КМИ11210");
-  await click("Выбрать");
+  assert.equal(await page.getByText(/D32/).count(), 0);
+  page.once("dialog", (d) => d.accept());
+  await click("Завершить попытку");
   await page.reload();
   assert.equal(await model.inputValue(), "MVA20-3-040-D");
+  assert.equal(await model.isEditable(), false);
+  await click("Показать ответы");
+  await page.locator("dialog").getByText(/D32/).first().waitFor();
+  await page.keyboard.press("Escape");
+  page.once("dialog", (d) => d.accept());
+  await click("Повторить подбор");
+  assert.equal(await model.inputValue(), "");
+  assert.equal(await model.isEditable(), true);
 } finally {
   await browser.close();
 }

@@ -8,8 +8,6 @@ import {
   validateEquipmentSelection,
   describe,
   search,
-  names,
-  fmt,
   norm,
 } from "../lib/equipment";
 const colors = {
@@ -19,10 +17,9 @@ const colors = {
   unknown: "",
 };
 export default function Selection({ v, results, items, save }) {
-  const [checked, check] = useState(false),
-    [mode, setMode] = useState(""),
-    [focus, open] = useState(""),
-    [q, query] = useState("");
+  const [checked, check] = useState(false);
+  const [review, showReview] = useState(false);
+  const finished = !!items.finished;
   const requirements = buildEquipmentRequirements(v, results);
   const ids = Object.keys(requirements);
   const candidates = Object.fromEntries(
@@ -56,194 +53,133 @@ export default function Selection({ v, results, items, save }) {
     const matches = search(value, catalog);
     return status(id, matches.length === 1 ? matches[0] : null);
   }
-  function fill(entries) {
-    const d = { ...items };
-    for (const [id, x] of entries)
-      if (x) {
-        d[id + "-1"] = names[x.category];
-        d[id + "-2"] = x.model;
-        d[id + "-3"] = describe(x.specs);
-      }
-    save(d);
-    check(false);
-    open("");
+
+  function feedback(id) {
+    const res = selected(id);
+    if (res.status === "correct") return { ...res, message: "Подходит" };
+    if (res.status === "warning")
+      return { ...res, message: "Подходит с запасом. Есть меньший номинал." };
+    return res;
   }
-  function choose(id) {
-    query("");
-    open(id);
+  const started = ids.some((id) => norm(items[id + "-2"]));
+  function finish() {
+    if (
+      !confirm(
+        "Завершить подбор для этого варианта? Ведомость сохранится без возможности редактирования до новой попытки.",
+      )
+    )
+      return;
+    save({ ...items, finished: true });
   }
   return (
     <>
       <p>
-        Проверяется модель из поля «Тип, марка» по учебной методике. Контакты и
-        свободные примечания не оцениваются.
+        Введите модель или артикул в поле «Тип, марка». Проверка оценивает это
+        поле. Остальные графы заполняйте самостоятельно.
       </p>
-      <div className="actions">
-        <button onClick={() => setMode(mode === "req" ? "" : "req")}>
-          Рассчитать требования
-        </button>
-        <button onClick={() => choose(ids[0])}>
-          Показать подходящие модели
-        </button>
-        <button onClick={() => setMode("auto")}>Подобрать автоматически</button>
-      </div>
-      {mode && (
-        <>
-          <h3>
-            {mode === "req" ? "Требования" : "Рекомендации для самопроверки"}
-          </h3>
-          <p>
-            {results
-              .map(
-                (r) =>
-                  r.id + " · " + fmt(r.work) + " А / " + fmt(r.start) + " А",
-              )
-              .join("  |  ")}{" "}
-            (рабочий / пусковой)
-          </p>
-          <Grid
-            heads={[
-              "Позиция",
-              "Требования",
-              ...(mode === "auto" ? ["Рекомендация"] : []),
-            ]}
-          >
-            {ids.map((id) => (
-              <tr key={id}>
-                <td>{id}</td>
-                <td>{describe(requirements[id])}</td>
-                {mode === "auto" && (
-                  <td>{best(id)?.model ?? status(id, null).message}</td>
-                )}
-              </tr>
-            ))}
-          </Grid>
-          {mode === "auto" && (
-            <button
-              className="primary"
-              onClick={() => {
-                if (
-                  ids.some(
-                    (id) =>
-                      best(id) && [1, 2, 3].some((j) => items[id + "-" + j]),
-                  ) &&
-                  !confirm(
-                    "Заменить введённые данные в строках с рекомендациями?",
-                  )
-                )
-                  return;
-                fill(ids.map((id) => [id, best(id)]));
-              }}
-            >
-              Заполнить рекомендуемыми
-            </button>
-          )}
-        </>
-      )}
-      <Grid heads={[...columns, "Проверка"]}>
+      <Grid heads={[...columns, ...(checked || finished ? ["Проверка"] : [])]}>
         {ids.map((id) => {
-          const result = checked ? selected(id) : null;
+          const result = checked || finished ? feedback(id) : null;
           return (
             <tr key={id} className={colors[result?.status] || ""}>
               <td>{id}</td>
               {columns.slice(1).map((label, i) => {
-                const key = id + "-" + (i + 1),
-                  value = items[key] ?? "";
+                const key = id + "-" + (i + 1);
                 return (
                   <td key={key}>
                     <input
                       aria-label={id + " " + label}
-                      value={value}
-                      list={
-                        i === 1 ? "list-" + id.replaceAll(" ", "_") : undefined
-                      }
+                      autoComplete="off"
+                      readOnly={finished}
+                      value={items[key] ?? ""}
                       onChange={(e) => {
-                        save({ ...items, [key]: e.target.value });
                         check(false);
+                        save({ ...items, [key]: e.target.value });
                       }}
                     />
-                    {i === 1 && (
-                      <>
-                        <datalist id={"list-" + id.replaceAll(" ", "_")}>
-                          {search(value, group(id)).map((x) => (
-                            <option key={x.id} value={x.model}>
-                              {x.article}
-                            </option>
-                          ))}
-                        </datalist>
-                        <button onClick={() => choose(id)}>Модели {id}</button>
-                      </>
-                    )}
                   </td>
                 );
               })}
-              <td>{result?.message ?? "—"}</td>
+              {result && <td>{result.message}</td>}
             </tr>
           );
         })}
       </Grid>
-      <Actions
-        check={() => check(true)}
-        clear={() => {
-          save({});
-          check(false);
-        }}
-      />
-      {focus && (
-        <Modal title="Модели IEK" close={() => open("")} wide>
-          <div className="actions">
-            <select
-              aria-label="Позиция"
-              value={focus}
-              onChange={(e) => choose(e.target.value)}
-            >
-              {ids.map((id) => (
-                <option key={id}>{id}</option>
-              ))}
-            </select>
-            <input
-              style={{ width: 260 }}
-              aria-label="Поиск по каталогу"
-              placeholder="Модель или артикул"
-              value={q}
-              onChange={(e) => query(e.target.value)}
-            />
-          </div>
+      {finished ? (
+        <div className="actions">
+          <b>Подбор завершён</b>
+          <button className="primary" onClick={() => showReview(true)}>
+            Показать ответы
+          </button>
+          <button
+            onClick={() => {
+              if (
+                confirm(
+                  "Очистить ведомость этого варианта и начать подбор заново?",
+                )
+              ) {
+                check(false);
+                save({});
+              }
+            }}
+          >
+            Повторить подбор
+          </button>
+        </div>
+      ) : (
+        <div className="actions">
+          <button className="primary" onClick={() => check(true)}>
+            Проверить
+          </button>
+          <button disabled={!started} onClick={finish}>
+            Завершить попытку
+          </button>
+          <button
+            onClick={() => {
+              check(false);
+              save({});
+            }}
+          >
+            Очистить
+          </button>
+        </div>
+      )}
+      {finished && review && (
+        <Modal wide title="Разбор ведомости" close={() => showReview(false)}>
           <p>
-            {names[requirements[focus].category]} ·{" "}
-            {describe(requirements[focus])}
+            Показаны примеры подходящих моделей. Ваши ответы сохранены отдельно.
           </p>
-          {!group(focus).length && <p>База этой категории пока не заполнена</p>}
-          {group(focus).length > 0 && !search(q, group(focus)).length && (
-            <p>Модель не найдена в локальной базе</p>
-          )}
-          {search(q, [...new Set([...candidates[focus], ...group(focus)])]).map(
-            (x) => {
-              const res = status(focus, x);
+          <Grid
+            heads={["Позиция", "Ваш ответ", "Пример из каталога", "Требования"]}
+          >
+            {ids.map((id) => {
+              const x = best(id);
               return (
-                <section className="pad" key={x.id}>
-                  <div className="line">
-                    <b>
-                      {x.model} · {x.article}
-                    </b>
-                    <a
-                      href={pdf + "#page=" + (x.source.page + 1)}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      IEK · стр. {x.source.page}
-                    </a>
-                  </div>
-                  <p>{describe(x.specs)}</p>
-                  <p className={colors[res.status]}>
-                    {x === best(focus) && "Рекомендуется · "}
-                    {res.message}
-                  </p>
-                  <button onClick={() => fill([[focus, x]])}>Выбрать</button>
-                </section>
+                <tr key={id}>
+                  <td>{id}</td>
+                  <td>{items[id + "-2"] || "—"}</td>
+                  <td>
+                    {x ? (
+                      <>
+                        {x.model}
+                        <br />
+                        <a
+                          href={pdf + "#page=" + (x.source.page + 1)}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {x.article}
+                        </a>
+                      </>
+                    ) : (
+                      status(id, null).message
+                    )}
+                  </td>
+                  <td>{describe(requirements[id])}</td>
+                </tr>
               );
-            },
-          )}
+            })}
+          </Grid>
         </Modal>
       )}
     </>
