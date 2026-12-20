@@ -49,6 +49,7 @@ function load() {
         sq2: updated.metalBondResistance.sq2,
       });
     }
+    if (saved.range === "20") saved.range = defaultRange;
     return saved;
   } catch {
     return fresh();
@@ -175,3 +176,4 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")).render(<App />);
+
