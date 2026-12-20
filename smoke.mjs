@@ -91,6 +91,14 @@ try {
 
   assert.equal(await page.locator("datalist").count(), 0);
   assert.equal(await page.getByText("Показать ответы").count(), 0);
+  await click("Удалить KM1");
+  await click("Добавить строку");
+  await click("Добавить строку");
+  await click("Удалить KM3");
+  await click("Подобрать автоматически");
+  await click("Заполнить пустые строки");
+  assert.match(await model.inputValue(), /D32/);
+  await click("Очистить");
   await model.fill("MVA20-3-040-D");
   await click("Проверить");
   assert.ok(await page.getByText(/Подходит с запасом/).count());
